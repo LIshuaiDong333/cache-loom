@@ -2,7 +2,7 @@
 
 An interactive, offline cache simulator. Follow a 16-bit byte address from its tag, set and offset bits into a cache line, then see which earlier access caused a hit or eviction.
 
-[Live demo](https://lishuaidong333.github.io/cache-loom/)
+[Live demo](https://lishuaidong333.github.io/cache-loom/) · [Project index](https://github.com/LIshuaiDong333)
 
 ![Cache Loom showing a cache miss on the sixth read, with two hits and four misses.](preview.png)
 
