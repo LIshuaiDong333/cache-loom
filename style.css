@@ -551,3 +551,7 @@ th {
 .intro h1 span, .intro-motif { color: var(--book-copper); }
 .panel, .decoder { border-radius: 3px; }
 .board, .study { border-top: 3px solid var(--book-ink); }
+
+.lab-controls { display:flex; flex-wrap:wrap; gap:1rem; }
+.lab-controls label { display:grid; gap:.25rem; }
+#block-relocation p { overflow-wrap:anywhere; }

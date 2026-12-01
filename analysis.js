@@ -70,7 +70,31 @@
     }
     return {config: {...config}, readCount: addresses.length, counts, organizations, curve, operations};
   }
-  const api = {analyzeTrace};
+  function relocateBlock(study, block, targetSet) {
+    const {config, operations} = study;
+    if (!Number.isInteger(targetSet) || targetSet < 0 || targetSet >= config.sets) {
+      throw new RangeError('Choose a valid destination set.');
+    }
+    const occupied = new Set(operations.map(op => op.block));
+    if (!occupied.has(block)) throw new RangeError('Choose a block from the trace.');
+    let destination = block;
+    if (block % config.sets !== targetSet) {
+      destination = targetSet;
+      while (occupied.has(destination)) destination += config.sets;
+      if (destination * config.bytes >= 65536) return null;
+    }
+    const replay = new Cache(config);
+    const flips = [];
+    for (const op of operations) {
+      const address = op.block === block ? destination * config.bytes + op.offset : op.address;
+      const after = replay.read(address);
+      if (after.hit !== op.hit) flips.push({step: op.step, before: op.hit, after: after.hit});
+    }
+    return {destination, beforeMisses: operations.length - study.counts.hit,
+      afterMisses: operations.length - replay.hits, flips};
+  }
+
+  const api = {analyzeTrace, relocateBlock};
   if (typeof module === 'object') module.exports = api;
   else root.CacheStudy = api;
 })(globalThis);

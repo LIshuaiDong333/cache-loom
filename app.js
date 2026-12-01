@@ -115,6 +115,7 @@ function reset() {
   byId('records').replaceChildren();
   study = addresses.length ? window.CacheStudy.analyzeTrace(addresses, cache.config) : null;
   renderStudy();
+  configureMove();
   render();
 }
 
@@ -145,6 +146,45 @@ function renderStudy() {
   byId('curve').replaceChildren(...study.curve.map(c =>
     row(c.lines, c.misses, c.lines === study.config.sets * study.config.ways)));
 }
+
+function configureMove() {
+  const source = byId('move-block'), target = byId('move-set');
+  const previous = source.value, previousTarget = target.value;
+  const blocks = study ? [...new Set(study.operations.map(op => op.block))] : [];
+  source.replaceChildren(...blocks.map(block =>
+    new Option(hex(block * cache.config.bytes) + ' · set ' + (block % cache.config.sets), String(block))));
+  target.replaceChildren(...Array.from({length: cache.config.sets}, (_, set) => new Option(String(set), String(set))));
+  source.disabled = target.disabled = !study;
+  if (previous && blocks.includes(Number(previous))) source.value = previous;
+  if (study) {
+    target.value = previousTarget && Number(previousTarget) < cache.config.sets
+      ? previousTarget : String((Number(source.value) + 1) % cache.config.sets);
+  }
+  renderMove();
+}
+
+function renderMove() {
+  const summary = byId('move-summary'), changes = byId('move-flips');
+  changes.textContent = '';
+  if (!study) {
+    summary.textContent = 'Enter a valid trace to move a block.';
+    return;
+  }
+  const source = Number(byId('move-block').value);
+  const replay = window.CacheStudy.relocateBlock(study, source, Number(byId('move-set').value));
+  if (!replay) {
+    summary.textContent = 'The trace uses every block in this set. Choose another destination.';
+    return;
+  }
+  summary.textContent = 'Block base ' + hex(source * cache.config.bytes) + ' → ' +
+    hex(replay.destination * cache.config.bytes) + ' · misses ' + replay.beforeMisses + ' → ' + replay.afterMisses + '.';
+  const rescued = replay.flips.filter(f => f.after);
+  const lost = replay.flips.filter(f => !f.after);
+  const steps = list => list.map(f => f.step).join(', ') || 'none';
+  changes.textContent = 'Miss → hit at steps: ' + steps(rescued) + '. Hit → miss at steps: ' + steps(lost) + '.';
+}
+
+for (const id of ['move-block', 'move-set']) byId(id).addEventListener('change', renderMove);
 
 function advance() {
   if (cache.history.length >= addresses.length) return;

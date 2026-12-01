@@ -39,6 +39,12 @@ Every access is a single-byte read. Each set fills empty ways in order, then evi
 | Set | Block modulo number of sets |
 | Tag | Integer part of block divided by number of sets |
 
+## Block relocation experiment
+
+Choose **One busy set**, then move the block starting at 0x00 from set 0 to set 1 with the default 4 sets, 2 ways and 4-byte lines. Nine reads originally produce nine misses. The new layout produces three misses; all six reuses become hits. Try the original set to recover the baseline, or edit the trace to find a relocation that hurts. [Try block relocation](https://lishuaidong333.github.io/cache-loom/#block-relocation)
+
+This project extension replays both layouts through the same LRU model. It assigns the lowest unused 16-bit block in the chosen set, preserving the byte offset on every reference. The read count, block identities and reuse distances are preserved under this one-to-one renaming. The panel reports every changed hit/miss decision in trace order.
+
 ## Verify
 
 Run `node --test` with Node.js 18 or newer. Tests cover parsing, replacement, independent sets, reuse-distance classification and agreement of the miss-ratio curve with explicit fully associative simulations.
