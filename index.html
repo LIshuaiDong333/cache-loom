@@ -8,17 +8,18 @@
   <title>Cache Loom · Memory trace simulator</title>
   <link rel="stylesheet" href="./style.css">
   <script defer src="./model.js"></script>
+  <script defer src="./analysis.js"></script>
   <script defer src="./app.js"></script>
 </head>
 <body>
   <header class="mast"><div class="mast-inner"><a class="brand" href="#main"><span class="weave" aria-hidden="true"></span>Cache Loom</a><span class="mast-note">Memory systems lab</span></div></header>
   <main id="main">
-    <div class="intro"><div><h1>Cache Loom<span>.</span></h1><p>Follow a memory address through a set-associative cache.</p></div><div class="intro-motif" aria-hidden="true"></div></div>
+    <div class="intro"><div><h1>Cache Loom<span>.</span></h1><p>Trace an eviction, explain each miss and compare cache designs at equal capacity.</p></div><div class="intro-motif" aria-hidden="true"></div></div>
     <div class="workbench">
       <aside class="panel controls">
         <h2>Trace controls</h2>
         <label for="preset">Example</label>
-        <select id="preset"><option value="local">Locality &amp; eviction</option><option value="stride">Sequential scan</option><option value="conflict">One busy set</option><option value="custom">Custom trace</option></select>
+        <select id="preset"><option value="local">Locality &amp; eviction</option><option value="stride">Sequential scan</option><option value="conflict">One busy set</option><option value="rows">8 × 8 matrix · row scan</option><option value="columns">8 × 8 matrix · column scan</option><option value="custom">Custom trace</option></select>
         <label for="trace">Memory addresses</label>
         <textarea id="trace" rows="3" aria-describedby="hint error" spellcheck="false" autocapitalize="off"></textarea>
         <small id="hint">Separate decimal or hex addresses with spaces or commas.</small>
@@ -39,8 +40,20 @@
       </section>
     </div>
     <section class="decoder" aria-labelledby="breakdown"><div class="decoder-top"><h2 id="breakdown">Address breakdown</h2><span id="current"></span></div><div id="bits"></div></section>
+    <section class="panel study" aria-labelledby="study-title">
+      <div class="board-head"><h2 id="study-title">Whole-trace experiment</h2><button type="button" id="export">Download JSON</button></div>
+      <p class="study-note" id="classification"></p>
+      <div id="study-tables" class="study-tables">
+        <div><h3>Change the mapping</h3><p>Same capacity and line size. Only associativity changes.</p>
+          <table><thead><tr><th>Sets × ways</th><th>Misses</th><th>Miss rate</th></tr></thead><tbody id="organizations"></tbody></table>
+        </div>
+        <div><h3>Change the capacity</h3><p>Fully associative LRU. A reuse distance below capacity gives a hit.</p>
+          <table><thead><tr><th>Lines</th><th>Misses</th><th>Miss rate</th></tr></thead><tbody id="curve"></tbody></table>
+        </div>
+      </div>
+    </section>
     <section class="panel journal"><div class="board-head"><h2>Access log</h2><span class="journal-note">Newest first</span></div><p id="empty">Step through the trace to record an access.</p>
-      <div class="table-scroll"><table id="log" hidden><caption class="sr">Access history in reverse order</caption><thead><tr><th>Step</th><th>Address</th><th>Set</th><th>Way</th><th>Result</th><th>Evicted tag</th></tr></thead><tbody id="records"></tbody></table></div>
+      <div class="table-scroll"><table id="log" hidden><caption class="sr">Access history in reverse order</caption><thead><tr><th>Step</th><th>Address</th><th>Set</th><th>Way</th><th>Result</th><th>Evicted tag</th><th>Reuse distance</th></tr></thead><tbody id="records"></tbody></table></div>
     </section>
   </main>
 </body>

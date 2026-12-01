@@ -18,6 +18,18 @@ Paste your own decimal or hex addresses, separated by spaces or commas. Changing
 
 ## Model
 
+### Diagnose misses and compare designs
+
+Choose **One busy set** and keep the default 32-byte cache. The nine reads produce three first-touch misses and six conflict misses. In the whole-trace comparison, the 4-way and fully associative arrangements keep all three blocks at the same total capacity. Switch between the row and column scans to compare the access orders of the same 8 × 8 byte matrix.
+
+![At 32 bytes the conflict trace incurs nine misses with two ways and three misses with four ways.](analysis-preview.png)
+
+The access log reports the number of distinct intervening blocks since the last access to that block. The first access has no reuse distance. For fully associative LRU, a distance below the line count is a hit. The engine maintains the latest position of each block in a Fenwick tree and computes the distance sequence in O(n log n) time. It uses the resulting histogram-equivalent sorted distances to compute the miss-ratio curve. The fixed-capacity mapping sweep simulates each legal set/way combination separately.
+
+The three miss categories apply to observed misses in the selected cache. An unseen block gives a compulsory miss. A previously seen block that would still hit in a fully associative LRU cache of equal size gives a conflict miss. The remaining misses are capacity misses. The JSON download contains the configuration, input addresses, per-access classifications and both sweeps. All reported costs are counts of accesses. [Cornell cache model notes](https://www.csl.cornell.edu/courses/ece4750fa22/handouts/ece4750-T03-mem-concepts.pdf)
+
+### Address mapping
+
 Every access is a single-byte read. Each set fills empty ways in order, then evicts the least recently used line. A hit refreshes the line's recency. The upper limit is 256 reads per trace.
 
 | Field | Calculation |
@@ -29,4 +41,4 @@ Every access is a single-byte read. Each set fills empty ways in order, then evi
 
 ## Verify
 
-Run `node --test model.test.js` with Node.js 18 or newer to check parsing, bit partitioning, spatial locality and replacement.
+Run `node --test` with Node.js 18 or newer. Tests cover parsing, replacement, independent sets, reuse-distance classification and agreement of the miss-ratio curve with explicit fully associative simulations.

@@ -434,6 +434,19 @@ th {
   margin-top: 12px;
 }
 
+.study { margin: 16px 0; }
+.study h3 { font-size: 1rem; margin: 0; }
+.study p { color: var(--muted); font-size: .85rem; line-height: 1.5; }
+.study .study-note { color: var(--forest); font-weight: 650; }
+.study button { background: var(--forest); color: white; border: 0; border-radius: 5px; padding: 8px 13px; }
+.study button:disabled { opacity: .5; }
+.study-tables { display: grid; grid-template-columns: 1fr 1fr; gap: 22px; margin-top: 22px; }
+.study-tables[hidden] { display: none; }
+.study th,.study td { padding: 5px 8px; }
+.study .current-config { outline: 1px solid var(--forest); }
+.study .rate { background: linear-gradient(to right,#e3ebce var(--share),transparent var(--share)); }
+@media(max-width:650px) { .study-tables { grid-template-columns: 1fr; } }
+
 .tag {
   display: inline-block;
   border-radius: 4px;

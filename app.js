@@ -6,12 +6,15 @@ const hex = (value) => '0x' + value.toString(16).toUpperCase();
 const examples = {
   local: '0x00 0x01 0x04 0x10 0x00 0x20 0x10 0x05 0x06 0x14',
   stride: '0 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15',
-  conflict: '0x00 0x10 0x20 0x00 0x10 0x20 0x00 0x10 0x20'
+  conflict: '0x00 0x10 0x20 0x00 0x10 0x20 0x00 0x10 0x20',
+  rows: Array.from({length: 64}, (_, i) => i).join(' '),
+  columns: Array.from({length: 64}, (_, i) => (i % 8) * 8 + Math.floor(i / 8)).join(' ')
 };
 
 let cache;
 let addresses = [];
 let timer = null;
+let study = null;
 
 function element(type, value, className) {
   const node = document.createElement(type);
@@ -110,7 +113,37 @@ function reset() {
   errorNode.hidden = !message;
   byId('trace').setAttribute('aria-invalid', String(Boolean(message)));
   byId('records').replaceChildren();
+  study = addresses.length ? window.CacheStudy.analyzeTrace(addresses, cache.config) : null;
+  renderStudy();
   render();
+}
+
+function renderStudy() {
+  byId('export').disabled = !study;
+  byId('study-tables').hidden = !study;
+  if (!study) {
+    byId('classification').textContent = 'Enter a valid trace to compare organizations.';
+    return;
+  }
+  const {counts, readCount} = study;
+  byId('classification').textContent = readCount + ' reads · ' + counts.hit + ' hits · ' +
+    counts.compulsory + ' compulsory misses · ' + counts.conflict + ' conflict misses · ' +
+    counts.capacity + ' capacity misses';
+  function row(label, misses, selected) {
+    const tr = element('tr');
+    if (selected) tr.className = 'current-config';
+    const cell = element('th', label);
+    cell.scope = 'row';
+    const rate = misses / readCount;
+    const bar = element('td', (rate * 100).toFixed(1) + '%', 'rate');
+    bar.style.setProperty('--share', (rate * 100) + '%');
+    tr.append(cell, element('td', misses), bar);
+    return tr;
+  }
+  byId('organizations').replaceChildren(...study.organizations.map(o =>
+    row(o.sets + ' × ' + o.ways, o.misses, o.ways === study.config.ways)));
+  byId('curve').replaceChildren(...study.curve.map(c =>
+    row(c.lines, c.misses, c.lines === study.config.sets * study.config.ways)));
 }
 
 function advance() {
@@ -118,9 +151,11 @@ function advance() {
   const event = cache.read(addresses[cache.history.length]);
   const row = element('tr');
   const result = element('td');
-  result.append(element('span', event.hit ? 'Hit' : 'Miss', event.hit ? 'tag hit' : 'tag miss'));
+  const analyzed = study.operations[event.step - 1];
+  result.append(element('span', analyzed.outcome, event.hit ? 'tag hit' : 'tag miss'));
   row.append(...[event.step, hex(event.address), event.set, event.way].map(x => element('td', x)),
-    result, element('td', event.evicted === null ? '—' : hex(event.evicted)));
+    result, element('td', event.evicted === null ? '—' : hex(event.evicted)),
+    element('td', analyzed.reuseDistance ?? 'First access'));
   byId('records').prepend(row);
   if (cache.history.length === addresses.length) stopPlaying();
   render();
@@ -128,6 +163,15 @@ function advance() {
 
 byId('step').addEventListener('click', advance);
 byId('reset').addEventListener('click', reset);
+byId('export').addEventListener('click', () => {
+  if (!study) return;
+  const url = URL.createObjectURL(new Blob([JSON.stringify(study, null, 2)], {type: 'application/json'}));
+  const link = element('a');
+  link.href = url;
+  link.download = 'cache-loom-report.json';
+  link.click();
+  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+});
 byId('play').addEventListener('click', () => {
   if (timer !== null) {
     stopPlaying();
