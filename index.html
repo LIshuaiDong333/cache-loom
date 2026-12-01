@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#182f2a">
+  <meta name="description" content="Step through a memory trace and watch a set-associative cache fill, hit and evict.">
+  <title>Cache Loom · Memory trace simulator</title>
+  <link rel="stylesheet" href="./style.css">
+  <script defer src="./model.js"></script>
+  <script defer src="./app.js"></script>
+</head>
+<body>
+  <header class="mast"><div class="mast-inner"><a class="brand" href="#main"><span class="weave" aria-hidden="true"></span>Cache Loom</a><span class="mast-note">Memory systems lab</span></div></header>
+  <main id="main">
+    <div class="intro"><div><h1>Cache Loom<span>.</span></h1><p>Follow a memory address through a set-associative cache.</p></div><div class="intro-motif" aria-hidden="true"></div></div>
+    <div class="workbench">
+      <aside class="panel controls">
+        <h2>Trace controls</h2>
+        <label for="preset">Example</label>
+        <select id="preset"><option value="local">Locality &amp; eviction</option><option value="stride">Sequential scan</option><option value="conflict">One busy set</option><option value="custom">Custom trace</option></select>
+        <label for="trace">Memory addresses</label>
+        <textarea id="trace" rows="3" aria-describedby="hint error" spellcheck="false" autocapitalize="off"></textarea>
+        <small id="hint">Separate decimal or hex addresses with spaces or commas.</small>
+        <p id="error" role="alert" hidden></p>
+        <fieldset><legend>Cache configuration</legend><div class="selects">
+          <label>Sets<select id="sets"><option>2</option><option selected>4</option><option>8</option></select></label>
+          <label>Ways<select id="ways"><option>1</option><option selected>2</option><option>4</option></select></label>
+          <label>Line size<select id="bytes"><option value="4">4 B</option><option value="8">8 B</option><option value="16">16 B</option></select></label>
+        </div></fieldset>
+        <p class="capacity" id="capacity"></p>
+        <div class="actions"><button id="step" class="primary" type="button">Step <span aria-hidden="true">→</span></button><button id="play" type="button">Play</button><button id="reset" type="button">Reset</button></div>
+        <div class="progress"><span>Trace progress</span><b id="position"></b></div><progress id="progress" aria-label="Trace progress" value="0" max="1"></progress>
+      </aside>
+      <section class="panel board" aria-labelledby="layout"><div class="board-head"><h2 id="layout">Cache layout</h2><span class="policy">LRU replacement</span></div>
+        <div class="metrics"><div><span>Hits</span><strong id="hits">0</strong></div><div><span>Misses</span><strong id="misses">0</strong></div><div><span>Hit rate</span><strong id="rate">—</strong></div></div>
+        <div class="gridwrap"><table class="cache"><caption class="sr">Cache sets and ways, showing resident tags</caption><thead id="cols"></thead><tbody id="lines"></tbody></table></div>
+        <div class="readout" role="status"><b id="verdict">Ready</b><span id="explain"></span></div>
+      </section>
+    </div>
+    <section class="decoder" aria-labelledby="breakdown"><div class="decoder-top"><h2 id="breakdown">Address breakdown</h2><span id="current"></span></div><div id="bits"></div></section>
+    <section class="panel journal"><div class="board-head"><h2>Access log</h2><span class="journal-note">Newest first</span></div><p id="empty">Step through the trace to record an access.</p>
+      <div class="table-scroll"><table id="log" hidden><caption class="sr">Access history in reverse order</caption><thead><tr><th>Step</th><th>Address</th><th>Set</th><th>Way</th><th>Result</th><th>Evicted tag</th></tr></thead><tbody id="records"></tbody></table></div>
+    </section>
+  </main>
+</body>
+</html>
